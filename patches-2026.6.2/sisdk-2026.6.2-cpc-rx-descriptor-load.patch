@@ -1,0 +1,23 @@
+--- a/cpc/src/sl_cpc_drv_uart.c
++++ b/cpc/src/sl_cpc_drv_uart.c
+@@ -2471,6 +2471,20 @@
+   sl_hal_ldma_enable_channel(LDMA_PERIPH, read_channel);
+ 
+ #if (SL_CPC_DRV_UART_FLOW_CONTROL_TYPE == WITHOUT_HWFC)
++  // Wait until the LDMA has loaded rx_descriptor_head into the channel registers before
++  // changing them. Before the load CH.LINK still holds the descriptor's own address (written by
++  // sl_hal_ldma_init_transfer); the load replaces it with the descriptor's link word, which points
++  // to rx_descriptor[1]. A read-modify-write that lands before the load is overwritten by it, so
++  // the header transfer runs without LINK and DONEIEN: no interrupt, RX stops for good (the chip
++  // announces its reset but never answers). Release builds hit this; DEBUG_EFM hid it by adding a
++  // few cycles to sl_hal_ldma_start_transfer. Bounded: the load takes a few bus cycles.
++  for (uint32_t wait = 0u;
++       wait < 1000u
++       && (LDMA_PERIPH->CH[read_channel].LINK & _LDMA_CH_LINK_LINKADDR_MASK)
++       == ((uint32_t)rx_descriptor_head & _LDMA_CH_LINK_LINKADDR_MASK);
++       wait++) {
++  }
++
+   LDMA_PERIPH->CH[read_channel].LINK |= LDMA_CH_LINK_LINK;
+ 
+   // Enable interrupts

@@ -28,44 +28,15 @@
 ## Firmware
 - [x] Port the patch to SiSDK 2026.6.2: [patches-2026.6.2/](patches-2026.6.2/) (applies to the
   SDK root as installed by `slt`). Tested on hardware in the 2026.6.2 build (`build-2026.6.2.sh`).
-  That build needs `DEBUG_EFM`, see the next item.
+  `cpcfix.1` needed `DEBUG_EFM`; `cpcfix.2` has the actual fix (next item).
 - [ ] Port to 2025.12.x if a bisect needs it.
-- [ ] Find why SiSDK 2026.6.2 CPC UART builds stay silent on EFR32MG21 without `DEBUG_EFM` (TXPEN/RXPEN ruled out).
-  Biggest driver change since 2025.6.3: DMADRV → `sl_dma_manager` and emlib USART → `sl_hal_usart`.
-  Prepared: [tools/diag.c](tools/diag.c), a diagnostic add-on for the 2026.6.2 sample (build with
-  `DEBUG_EFM_USER` and `DEBUG_EFM` defined and `diag_report()`/`diag_tick()` called from `app_init`/
-  `app_process_action`): prints the reset cause at boot, `ASSERT file:line`, `HARDFAULT`, and every 2 s
-  for 60 s a snapshot of USART0, its GPIO route and all 8 LDMA channels as the CPC driver left them.
-  Capture with any serial reader at 460800 8N1. Then a bisect with each SDK's own sample
-  (2024.6.2 control, 2025.6.3). Results will land here.
-  First run (2026-11-05, no host connected): the main loop starts, then one repeating
-  `ASSERT sl_cpc_drv_uart.c:1051` (`buffer_handle != NULL` in the TX-complete ISR). That one is
-  caused by the add-on itself: the driver enables the USART TXC interrupt, and the add-on's polled
-  characters set TXC with no CPC frame queued. diag.c now masks TXC while it prints; second run
-  (2026-11-06): clean, main loop running, no assert, USART0/GPIO routes and RX/TX enable as in 2024.
-  **The build answered the host**: universal-silabs-flasher detected CPC 4.9.2 over the UART. That
-  build used the same CPC queue sizes (10/10/15/15) and HFXO CTUNE (128) as the working v2024.6.2
-  manifest; the earlier silent builds used the SDK defaults and CTUNE 140. So the silence was most
-  likely a build-settings effect, not a driver bug. Third run (2026-11-07): the same build without the
-  add-on but with OpenThread log output to the host on (`OPENTHREAD_CONFIG_LOG_OUTPUT_APP`, WARN) was
-  silent again. Fourth run (2026-11-08): log output off, no add-on: silent too, so the log output is
-  not the cause; something the add-on brings makes the build work. Next, one per night: the build with
-  only `DEBUG_EFM`/`DEBUG_EFM_USER` (bare `assertEFM`), then with only the add-on's early USART0/PB1
-  setup in `app_init_early`. One silent-failure path to check: `uart_drv_init` returns
-  `SL_STATUS_ALLOCATION_FAILED` without a trace when `sli_cpc_get_receive_queue_item` fails.
-  Fifth run (2026-11-09): **with only `DEBUG_EFM`/`DEBUG_EFM_USER` (and a bare `assertEFM`) the build
-  answers** (CPC 4.9.2, both host stacks read the RCP version). Compiler flags differ only by the two
-  defines; no source outside the assert macros and memory-manager bookkeeping tests them, and RAM
-  layout equals a silent build's, so the cause is still open (ordering/timing in the generated assert
-  code?). Candidate for the port: these defines plus an `assertEFM` that resets the chip
-  (`NVIC_SystemReset`) so a failed assert reboots the RCP instead of hanging it; next a test flash of
-  that, then a live soak. Sixth run (2026-11-10): that build (defines + reset-on-assert `assertEFM`)
-  answers too (CPC 4.9.2, RCP 3.1.2.0). It went live on the reference setup 2026-11-11 and passed the
-  24-hour soak (Verdict), so it is the 2026.6.2 release. Next, offline before any flash: a
-  function-by-function disassembly diff of a silent build and an answering one (same flags apart from
-  the defines), then the memory manager's `DEBUG_EFM` paths and the silent `ALLOCATION_FAILED` return in
-  `uart_drv_init`; a test flash only once that names a specific candidate. Goal: a targeted patch
-  instead of the defines.
+- [x] Find why SiSDK 2026.6.2 CPC UART builds stay silent on EFR32MG21 without `DEBUG_EFM` (found
+  2026-11-24): a race in `restart_dma()` between the LDMA's descriptor load and the driver's
+  read-modify-write of the live channel registers; one assert in `sl_hal_ldma_start_transfer` hid it.
+  Bisect (per file, then per function), mechanism and fix: [docs/root-cause-rx-silence.md](docs/root-cause-rx-silence.md).
+  The earlier diagnostic runs (2026-11-05..10) used [tools/diag.c](tools/diag.c).
+- [ ] Release `v2026.6.2-cpcfix.2` (fix, no `DEBUG_EFM`) after its test flash and a 24-hour soak.
+- [ ] Report the `restart_dma` race to Silicon Labs (CPC UART driver, SiSDK 2026.6.2, no flow control).
 - [ ] Build for other EFR32MG21/MG24 multi-PAN sticks (Nerivec's v2024.6.2 manifests: SkyConnect,
   Yellow, ZB-GW04, SLZB-06M/07, MGM240P, …), untested.
 - [ ] Hardware-flow-control variant for sticks that wire RTS/CTS.

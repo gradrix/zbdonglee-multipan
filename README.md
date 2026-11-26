@@ -45,7 +45,7 @@ SiSDK 2026.6.2; the port in [patches-2026.6.2/](patches-2026.6.2/) is in the 202
 OpenThread warning, which otbr-agent logs as `RCP => cpcfix: stale_completions=… double_completions=…
 timer_skips=…`; this needs `OPENTHREAD_CONFIG_LOG_OUTPUT_APP` and `OPENTHREAD_CONFIG_LOG_LEVEL
 OT_LOG_LEVEL_WARN`. The release build keeps the sample's default (log output off), so the counters stay
-silent there; log output on together with `DEBUG_EFM` (next section) has not been tested.
+silent there.
 
 ## SiSDK 2026.6.2 build
 
@@ -56,18 +56,21 @@ commit) and the stick settings from the v2024.6.2 manifest
 ([firmware-2026.6.2/](firmware-2026.6.2/)), plus:
 
 - the CPC fix ported to 2026.6.2 ([patches-2026.6.2/](patches-2026.6.2/));
-- `DEBUG_EFM` and `DEBUG_EFM_USER` defined. **Without them every 2026.6.2 CPC UART build stayed
-  silent on this chip** (no byte on the UART at any baud rate, in every test flash); with them it
-  answers. The two defines turn on the SDK's asserts and nothing else in the compiler flags; why that
-  matters is still open (see [TODO.md](TODO.md));
-- [firmware-2026.6.2/efmreset.c](firmware-2026.6.2/efmreset.c): the `assertEFM()` that
-  `DEBUG_EFM_USER` asks for. A failed assert resets the chip, so cpcd sees a secondary reset and
-  reconnects, instead of the chip hanging with interrupts off.
+- the RX descriptor-load fix ([patches-2026.6.2/sisdk-2026.6.2-cpc-rx-descriptor-load.patch](patches-2026.6.2/sisdk-2026.6.2-cpc-rx-descriptor-load.patch)).
+  **Without it every 2026.6.2 CPC UART build without flow control stays silent on this chip**: the
+  UART driver changes the RX DMA channel's live registers while the DMA may still be loading them,
+  and when it loses that race RX never runs. [docs/root-cause-rx-silence.md](docs/root-cause-rx-silence.md)
+  has the bisect and the mechanism.
+
+`cpcfix.1` (the current release) instead defined `DEBUG_EFM`/`DEBUG_EFM_USER` with a reset-on-assert
+handler, which hid the race by a few cycles. `cpcfix.2` (on main, no release yet) has the fix and no
+`DEBUG_EFM`: it passed two test flashes on 2026-11-24; a release follows after its own test flash and
+24-hour soak.
 
 No BLE (the sample has none) and no CPC security: run cpcd with `disable_encryption: true`. Tested on
-one dongle with the SiSDK 2026.6.2 host stack below; 24-hour soak passed 2026-11-12 (no bad frame, no
-stack restart, no radio tx timeout, mean Zigbee probe latency the same as with the 2024.6.2 build), so
-the asserts cost nothing measurable there.
+one dongle with the SiSDK 2026.6.2 host stack below; `cpcfix.1` passed a 24-hour soak 2026-11-12 (no bad
+frame, no stack restart, no radio tx timeout, mean Zigbee probe latency the same as with the 2024.6.2
+build).
 
 ## Download
 
@@ -122,10 +125,15 @@ uart_hardflow: false
 disable_encryption: true   # the firmware has no CPC security component
 ```
 
+cpcd and libcpc 4.9.1, built from [cpc-daemon](https://github.com/SiliconLabsSoftware/cpc-daemon) source,
+also work with the 2026.6.2 build (since 2026-11-26). Build both from the same source: cpcd refuses
+a client whose libcpc version string differs ("Client used invalid library version"), so replacing
+only cpcd and keeping the deb's libcpc 4.8.0 leaves zigbeed and otbr-agent unable to connect.
+
 Not tested yet: Home Assistant's former Silicon Labs Multiprotocol add-on, other host versions.
 
 **Optional host patch** ([host/cpcd-4.8.0-checksum-loop.patch](host/cpcd-4.8.0-checksum-loop.patch),
-for cpc-daemon v4.8.0): logs the frame that fails its checksum and the last good one, logs only a
+for cpc-daemon v4.8.0, applies unchanged to v4.9.1): logs the frame that fails its checksum and the last good one, logs only a
 few warnings per episode instead of hundreds of thousands, and exits after 2000 bad frames in a
 row (~6 s) so a supervisor can restart the stack. Useful with any firmware; it is how this bug was
 found.
@@ -140,7 +148,7 @@ for 2026.6.2 the image comes from the builder's own Dockerfile at the pinned com
 ./build.sh                    # 2024.6.2: dist/…2024.6.2-cpcfix.N.gbl + dist/SHA256SUMS
 ./build.sh --stock            # the same build without patches
 ./build-2026.6.2.sh           # 2026.6.2: dist/…2026.6.2-cpcfix.N.gbl + dist/SHA256SUMS
-./build-2026.6.2.sh --stock   # no CPC fix, no DEBUG_EFM (expect it to stay silent)
+./build-2026.6.2.sh --stock   # no patches (expect it to stay silent)
 ```
 
 The 2024.6.2 project, manifest and build script come from Nerivec's builder at tag v2024.6.2 (pinned
