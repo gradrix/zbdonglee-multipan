@@ -37,7 +37,7 @@
   Bisect (per file, then per function), mechanism and fix: [docs/root-cause-rx-silence.md](docs/root-cause-rx-silence.md).
   The earlier diagnostic runs (2026-11-05..10) used [tools/diag.c](tools/diag.c).
 - [x] Release `v2026.6.2-cpcfix.2` (fix, no `DEBUG_EFM`): two test flashes 2026-11-27, 24-hour soak passed
-  2026-11-28 (no radio tx timeout, no stack restart, Zigbee probe 100 % on reachable targets, 198 ms). Tagged 2026-11-28.
+  2026-11-28 (no radio tx timeout, no stack restart, Zigbee probe 100 % on reachable targets, 198 ms). Released 2026-11-28 (full, latest release).
 - [x] Reported the `restart_dma` race to Silicon Labs 2026-11-28:
   [SiliconLabs/simplicity_sdk#73](https://github.com/SiliconLabs/simplicity_sdk/issues/73) (text: [docs/upstream/silabs-restart-dma-race.md](docs/upstream/silabs-restart-dma-race.md)).
 - [ ] Build for other EFR32MG21/MG24 multi-PAN sticks (Nerivec's v2024.6.2 manifests: SkyConnect,
