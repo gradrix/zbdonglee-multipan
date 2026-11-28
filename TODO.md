@@ -17,8 +17,8 @@
   then ran 8.8 days at 99.98 % (203 ms) with no radio error.
 
 ## Upstream
-- [ ] Report to Silicon Labs (draft ready: [docs/upstream/silabs-cpc-stale-completion.md](docs/upstream/silabs-cpc-stale-completion.md),
-  to file at github.com/SiliconLabs/simplicity_sdk/issues): the CPC secondary resend timer (`re_transmit_timeout_callback`) relies
+- [x] Reported to Silicon Labs 2026-11-28: [SiliconLabs/simplicity_sdk#74](https://github.com/SiliconLabs/simplicity_sdk/issues/74)
+  (text: [docs/upstream/silabs-cpc-stale-completion.md](docs/upstream/silabs-cpc-stale-completion.md)): the CPC secondary resend timer (`re_transmit_timeout_callback`) relies
   on a compiled-out `EFM_ASSERT`, and `NcpCPC::HandleSendDone` zeroes a buffer CPC may still send.
   Include the frame dump from docs/root-cause.md.
 - [ ] Offer the host patch's loop detection to cpc-daemon (exit or reset after N identical
@@ -38,8 +38,8 @@
   The earlier diagnostic runs (2026-11-05..10) used [tools/diag.c](tools/diag.c).
 - [x] Release `v2026.6.2-cpcfix.2` (fix, no `DEBUG_EFM`): two test flashes 2026-11-27, 24-hour soak passed
   2026-11-28 (no radio tx timeout, no stack restart, Zigbee probe 100 % on reachable targets, 198 ms). Tagged 2026-11-28.
-- [ ] Report the `restart_dma` race to Silicon Labs (CPC UART driver, SiSDK 2026.6.2, no flow control); draft ready:
-  [docs/upstream/silabs-restart-dma-race.md](docs/upstream/silabs-restart-dma-race.md).
+- [x] Reported the `restart_dma` race to Silicon Labs 2026-11-28:
+  [SiliconLabs/simplicity_sdk#73](https://github.com/SiliconLabs/simplicity_sdk/issues/73) (text: [docs/upstream/silabs-restart-dma-race.md](docs/upstream/silabs-restart-dma-race.md)).
 - [ ] Build for other EFR32MG21/MG24 multi-PAN sticks (Nerivec's v2024.6.2 manifests: SkyConnect,
   Yellow, ZB-GW04, SLZB-06M/07, MGM240P, …), untested.
 - [ ] Hardware-flow-control variant for sticks that wire RTS/CTS.
