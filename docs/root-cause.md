@@ -89,8 +89,6 @@ cpcd exits after ~6 s of a checksum loop so the stack restarts in about a minute
 
 ## Also seen, unrelated
 
-Every build with the SiSDK **2026.6.2** CPC UART driver stayed silent on this chip, even the
-working OpenThread RCP project with only its transport switched to CPC, while an SiSDK 2026.6.2
-OpenThread RCP (HDLC transport) answered at once. That driver sets only `TXPEN` in `USARTROUTE`,
-not `RXPEN`; the 2024.6.2 driver does the same and works, and adding `RXPEN` did not help, so the
-hang has another cause. See [TODO.md](../TODO.md).
+Every build with the SiSDK **2026.6.2** CPC UART driver and no flow control stayed silent on this chip
+unless `DEBUG_EFM` was defined: a separate race in that driver's `restart_dma()`, found and fixed
+2026-11-24. See [root-cause-rx-silence.md](root-cause-rx-silence.md).
