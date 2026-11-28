@@ -13,8 +13,8 @@ about once an hour, and a build of Silicon Labs' SiSDK 2026.6.2 multi-PAN RCP sa
 > stack restart and answered every Zigbee probe (2016/2016). Tested on one dongle only; see
 > [TODO.md](TODO.md) for the longer comparison and other sticks.
 >
-> **SiSDK 2026.6.2 build: soak test passed (2026-11-12)** on the same dongle and host, live since
-> 2026-11-11: no bad frame, no stack restart, no radio tx timeout in 24 hours (the 2024.6.2 build logs
+> **SiSDK 2026.6.2 build: soak test passed (`cpcfix.1` 2026-11-12, `cpcfix.2` without `DEBUG_EFM`
+> 2026-11-28)** on the same dongle and host, live since 2026-11-11: no bad frame, no stack restart, no radio tx timeout in 24 hours (the 2024.6.2 build logs
 > about five a day), 99.9 % of Zigbee probes answered, Thread devices attached throughout.
 
 ## The bug it fixes
@@ -62,15 +62,13 @@ commit) and the stick settings from the v2024.6.2 manifest
   and when it loses that race RX never runs. [docs/root-cause-rx-silence.md](docs/root-cause-rx-silence.md)
   has the bisect and the mechanism.
 
-`cpcfix.1` (the current release) instead defined `DEBUG_EFM`/`DEBUG_EFM_USER` with a reset-on-assert
-handler, which hid the race by a few cycles. `cpcfix.2` (on main, no release yet) has the fix and no
-`DEBUG_EFM`: it passed two test flashes on 2026-11-24; a release follows after its own test flash and
-24-hour soak.
+`cpcfix.2` (the current release) has the fix and no `DEBUG_EFM`. `cpcfix.1` instead defined
+`DEBUG_EFM`/`DEBUG_EFM_USER` with a reset-on-assert handler, which hid the race by a few cycles.
 
 No BLE (the sample has none) and no CPC security: run cpcd with `disable_encryption: true`. Tested on
-one dongle with the SiSDK 2026.6.2 host stack below; `cpcfix.1` passed a 24-hour soak 2026-11-12 (no bad
-frame, no stack restart, no radio tx timeout, mean Zigbee probe latency the same as with the 2024.6.2
-build).
+one dongle with the SiSDK 2026.6.2 host stack below; `cpcfix.2` passed a 24-hour soak 2026-11-28 (no bad
+frame, no stack restart, no radio tx timeout, every reachable Zigbee probe target answered, mean latency
+198 ms; `cpcfix.1` 2026-11-12: 99.9 %, 208 ms).
 
 ## Download
 
